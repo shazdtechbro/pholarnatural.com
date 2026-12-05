@@ -5,13 +5,13 @@ import { getProducts } from '@/lib/api/products'
 import { CURRENCY } from '@/lib/config'
 
 export const metadata: Metadata = {
-  title: 'Shop',
+  title: 'Natural Hair Products — Hair Oil & Shampoo, Shipped Across Canada',
   description:
-    'Curated botanical formulations rooted in African tradition and refined by clinical excellence. Shop the Restorative Hair Oil and Botanical Cleanse Shampoo. All prices in USD.',
+    "Shop Pholar Natural's botanical hair care: Restorative Hair Oil and Botanical Cleanse Shampoo for natural, curly and coily hair. Made with African botanicals, shipped across Canada and worldwide.",
   alternates: { canonical: '/shop' },
   openGraph: {
-    title: 'Shop | Pholar Natural',
-    description: 'Curated botanical haircare formulations. All prices in USD.',
+    title: 'Natural Hair Products — Hair Oil & Shampoo, Shipped Across Canada | Pholar Natural',
+    description: 'Botanical hair oil and shampoo for natural hair, shipped across Canada.',
     url: '/shop',
   },
 }

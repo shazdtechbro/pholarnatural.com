@@ -24,34 +24,66 @@ const montserrat = localFont({
   display: 'swap',
 })
 
+const DEFAULT_TITLE = 'Pholar Natural | Natural Hair Care & Braiding Salon in Toronto, Canada'
+const DEFAULT_DESCRIPTION =
+  'Natural hair care rooted in African tradition. Shop botanical hair oil and shampoo shipped across Canada, and book braids, cornrows, twists and hair treatments in Toronto.'
+
+/** Set GOOGLE_SITE_VERIFICATION / BING_SITE_VERIFICATION only when using the HTML-tag method. */
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim()
+const bingVerification = process.env.BING_SITE_VERIFICATION?.trim()
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Pholar Natural | Nature's Finest for Your Crown",
+    default: DEFAULT_TITLE,
     template: '%s | Pholar Natural',
   },
-  description:
-    'Elevate your haircare routine with our premium organic solutions, blending traditional African wisdom with clinical-grade botanical ingredients. Shop haircare and book salon services in Toronto.',
+  description: DEFAULT_DESCRIPTION,
   applicationName: BUSINESS.name,
+  category: 'beauty',
+  creator: BUSINESS.name,
+  publisher: BUSINESS.name,
   manifest: '/manifest.json',
   icons: { icon: '/favicon.png', apple: '/apple-touch-icon.png' },
   alternates: { canonical: '/' },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  // Stops iOS turning prices and order numbers into phone links.
+  formatDetection: { telephone: false, address: false, email: false },
+  ...((googleVerification || bingVerification) && {
+    verification: {
+      ...(googleVerification && { google: googleVerification }),
+      ...(bingVerification && { other: { 'msvalidate.01': bingVerification } }),
+    },
+  }),
+  // Regional signals for Canadian search (Ontario / Toronto).
+  other: {
+    'geo.region': `CA-${BUSINESS.address.region}`,
+    'geo.placename': BUSINESS.address.locality,
+  },
   openGraph: {
     type: 'website',
     siteName: BUSINESS.name,
     locale: 'en_CA',
     url: SITE_URL,
-    title: "Pholar Natural | Nature's Finest for Your Crown",
-    description:
-      'Premium organic haircare and professional beauty treatments, rooted in African tradition.',
-    images: [{ url: '/images/hero/woman-braids.webp', width: 1200, height: 630, alt: BUSINESS.name }],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [{ url: '/images/og-default.jpg', width: 1200, height: 630, alt: 'Pholar Natural — natural hair care & braiding salon in Toronto, Canada' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Pholar Natural | Nature's Finest for Your Crown",
-    description:
-      'Premium organic haircare and professional beauty treatments, rooted in African tradition.',
-    images: ['/images/hero/woman-braids.webp'],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: ['/images/og-default.jpg'],
   },
 }
 
@@ -68,7 +100,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang="en"
+      lang="en-CA"
       data-scroll-behavior="smooth"
       className={`${playfair.variable} ${montserrat.variable} scroll-smooth`}
     >

@@ -134,6 +134,14 @@ def read_root():
     return {"message": "Welcome to the Pholar Natural API"}
 
 
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt():
+    """Keep crawlers off the API host entirely; the storefront is the indexable site."""
+    from fastapi.responses import PlainTextResponse
+
+    return PlainTextResponse("User-agent: *\nDisallow: /\n")
+
+
 @app.get("/health", include_in_schema=False)
 def health():
     from app.db.database import SessionLocal

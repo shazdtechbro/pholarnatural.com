@@ -5,13 +5,13 @@ import { getServices } from '@/lib/api/services'
 import { getBlockedDates } from '@/lib/api/bookings'
 
 export const metadata: Metadata = {
-  title: 'Book an Appointment',
+  title: 'Book a Hair Appointment in Toronto',
   description:
-    'Book French Braids, Cornrows, Cornrow Mix Twist, Natural Twist, Wash and Blow Dry, Hair Treatment or Hair Waxing at Pholar Natural. Monday to Saturday, 10:00 AM to 5:00 PM, held with a 10% deposit.',
+    'Book braids, cornrows, twists, hair treatments or waxing at Pholar Natural in Toronto. Choose your service, date and time online — Monday to Saturday, 10 AM to 5 PM, secured with a 10% deposit.',
   alternates: { canonical: '/book' },
   openGraph: {
-    title: 'Book an Appointment | Pholar Natural',
-    description: 'Choose a service, date and time. Held with a 10% deposit.',
+    title: 'Book a Hair Appointment in Toronto | Pholar Natural',
+    description: 'Book braids, cornrows and hair treatments in Toronto online.',
     url: '/book',
   },
 }

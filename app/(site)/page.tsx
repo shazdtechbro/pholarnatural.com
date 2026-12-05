@@ -1,4 +1,3 @@
-import { serializeJsonLd } from '@/lib/json-ld'
 import type { Metadata } from 'next'
 import Hero from '@/components/Hero'
 import Products from '@/components/Products'
@@ -6,12 +5,12 @@ import Services from '@/components/Services'
 import About from '@/components/About'
 import Testimonials from '@/components/Testimonials'
 import CTA from '@/components/CTA'
-import { SITE_URL, BUSINESS } from '@/lib/config'
 
 export const metadata: Metadata = {
-  title: "Pholar Natural | Nature's Finest for Your Crown",
+  // Absolute so the template doesn't append "| Pholar Natural" twice.
+  title: { absolute: 'Pholar Natural | Natural Hair Care & Braiding Salon in Toronto, Canada' },
   description:
-    'Premium organic haircare and professional beauty treatments rooted in African tradition. Shop the Restorative Hair Oil and Botanical Cleanse Shampoo, or book a service in Toronto.',
+    'Natural hair care rooted in African tradition. Shop Restorative Hair Oil and Botanical Cleanse Shampoo with shipping across Canada, and book braids, cornrows, twists and hair treatments in Toronto.',
   alternates: { canonical: '/' },
 }
 
@@ -25,39 +24,6 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      {/* LocalBusiness structured data (doc §1.1.2). */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd({
-            '@context': 'https://schema.org',
-            '@type': 'HealthAndBeautyBusiness',
-            name: BUSINESS.name,
-            description:
-              'Premium organic haircare and professional beauty treatments rooted in African tradition.',
-            url: SITE_URL,
-            email: BUSINESS.email,
-            telephone: BUSINESS.phone,
-            image: `${SITE_URL}/images/hero/woman-braids.webp`,
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: 'Botanical District, Studio 104',
-              addressLocality: 'Toronto',
-              addressCountry: 'CA',
-            },
-            priceRange: '$$',
-            currenciesAccepted: 'USD',
-            openingHoursSpecification: [
-              {
-                '@type': 'OpeningHoursSpecification',
-                dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-                opens: '10:00',
-                closes: '17:00',
-              },
-            ],
-          }),
-        }}
-      />
       <Hero />
       <Products />
       <Services />

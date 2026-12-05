@@ -1,4 +1,5 @@
 import { serializeJsonLd } from '@/lib/json-ld'
+import { ORG_ID, breadcrumbJsonLd } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Clock, ArrowRight, CalendarDays } from 'lucide-react'
@@ -10,13 +11,13 @@ import { formatPrice, formatDuration, depositFor } from '@/lib/format'
 import { SITE_URL, CURRENCY, BUSINESS, DEPOSIT_RATE } from '@/lib/config'
 
 export const metadata: Metadata = {
-  title: 'Services',
+  title: 'Braids, Cornrows & Natural Hair Services in Toronto',
   description:
-    'French Braids, Cornrows, Cornrow Mix Twist, Natural Twist, Wash and Blow Dry, Hair Treatment and Hair Waxing — professional beauty treatments rooted in African tradition. Book online with a 10% deposit. All prices in USD.',
+    'Book natural hair services in Toronto: French braids, cornrows, twists, wash and blow dry, hair treatments and waxing. Professional care rooted in African tradition — book online, Mon–Sat.',
   alternates: { canonical: '/services' },
   openGraph: {
-    title: 'Services | Pholar Natural',
-    description: 'Professional beauty treatments rooted in African tradition. Book online.',
+    title: 'Braids, Cornrows & Natural Hair Services in Toronto | Pholar Natural',
+    description: 'Braids, cornrows, twists and hair treatments in Toronto. Book online.',
     url: '/services',
   },
 }
@@ -30,15 +31,17 @@ export default async function ServicesPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            services.map((s) => ({
+          __html: serializeJsonLd([
+            breadcrumbJsonLd([['Services', '/services']]),
+            ...services.map((s) => ({
               '@context': 'https://schema.org',
               '@type': 'Service',
+              '@id': `${SITE_URL}/services#${s.slug}`,
               name: s.name,
               description: s.description,
-              serviceType: 'Hair care',
-              provider: { '@type': 'HealthAndBeautyBusiness', name: BUSINESS.name, url: SITE_URL },
-              areaServed: 'Toronto, CA',
+              serviceType: 'Hair salon service',
+              provider: { '@id': ORG_ID },
+              areaServed: BUSINESS.areaServed.map((name) => ({ '@type': 'Place', name })),
               offers: {
                 '@type': 'Offer',
                 price: (s.price_cents / 100).toFixed(2),
@@ -46,7 +49,7 @@ export default async function ServicesPage() {
                 url: `${SITE_URL}/book?service=${s.slug}`,
               },
             })),
-          ),
+          ]),
         }}
       />
 

@@ -6,13 +6,13 @@ import FaqBrowser from '@/components/FaqBrowser'
 import { FAQS } from '@/lib/faq'
 
 export const metadata: Metadata = {
-  title: 'FAQ',
+  title: 'FAQ — Natural Hair Products, Bookings & Shipping in Canada',
   description:
-    'Answers about Pholar Natural products, booking and appointments, shipping, payments and returns. All prices in USD.',
+    'Answers about Pholar Natural hair products, booking a salon appointment in Toronto, shipping across Canada and worldwide, payments and returns.',
   alternates: { canonical: '/faq' },
   openGraph: {
-    title: 'FAQ | Pholar Natural',
-    description: 'Answers about our botanicals, services, shipping and returns.',
+    title: 'FAQ — Natural Hair Products, Bookings & Shipping in Canada | Pholar Natural',
+    description: 'Answers about our products, Toronto appointments, Canadian shipping and returns.',
     url: '/faq',
   },
 }

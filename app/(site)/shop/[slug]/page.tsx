@@ -1,5 +1,6 @@
 import { getPublicSettings } from '@/lib/api/settings'
 import { serializeJsonLd } from '@/lib/json-ld'
+import { breadcrumbJsonLd, offerPolicies } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -40,6 +41,8 @@ export async function generateMetadata(props: PageProps<'/shop/[slug]'>): Promis
         product.seo_description ||
         `${product.tagline}. ${product.description.slice(0, 150)}… ${lowest === null ? 'Currently unavailable' : `From ${formatPrice(lowest)}`}.`,
       alternates: { canonical: `/shop/${product.slug}` },
+      // A product with no purchasable size is an empty page — keep it out of search.
+      ...(!product.variants.some((v) => v.is_active) && { robots: { index: false, follow: true } }),
       openGraph: {
         type: 'website',
         title: `${product.name} | Pholar Natural`,
@@ -47,7 +50,7 @@ export async function generateMetadata(props: PageProps<'/shop/[slug]'>): Promis
         url: `/shop/${product.slug}`,
         images: [
           {
-            url: product.images[0]?.url || '/images/hero/woman-braids.webp',
+            url: product.images[0]?.url || '/images/og-default.jpg',
             alt: product.images[0]?.alt || product.name,
           },
         ],
@@ -78,10 +81,13 @@ export default async function ProductPage(props: PageProps<'/shop/[slug]'>) {
           __html: serializeJsonLd({
             '@context': 'https://schema.org',
             '@type': 'Product',
+            '@id': `${SITE_URL}/shop/${product.slug}#product`,
+            url: `${SITE_URL}/shop/${product.slug}`,
             name: product.name,
             description: product.description,
             image: product.images.map((i) => new URL(i.url, SITE_URL).href),
             brand: { '@type': 'Brand', name: 'Pholar Natural' },
+            category: product.category,
             sku: product.variants[0]?.sku,
             offers: product.variants.map((v) => ({
               '@type': 'Offer',
@@ -92,15 +98,23 @@ export default async function ProductPage(props: PageProps<'/shop/[slug]'>) {
               availability:
                 v.stock_count > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
               url: `${SITE_URL}/shop/${product.slug}`,
+              itemCondition: 'https://schema.org/NewCondition',
+              ...offerPolicies(settings),
             })),
-            ...(product.rating && {
-              aggregateRating: {
-                '@type': 'AggregateRating',
-                ratingValue: product.rating,
-                reviewCount: 128,
-              },
-            }),
+            // No aggregateRating: there is no review system yet, and Google penalises ratings
+            // that are not backed by real, visible customer reviews.
           }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            breadcrumbJsonLd([
+              ['Shop', '/shop'],
+              [product.name, `/shop/${product.slug}`],
+            ]),
+          ),
         }}
       />
 

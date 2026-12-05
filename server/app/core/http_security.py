@@ -72,6 +72,9 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        # The API is for the storefront, not for search results: pholarnatural.com is the
+        # indexable site. Crawlers honour this header; browsers and API clients ignore it.
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
         return response
 
 

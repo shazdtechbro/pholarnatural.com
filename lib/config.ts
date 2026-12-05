@@ -46,15 +46,49 @@ export const CANCELLATION_POLICY = {
   middleWindowRefundRate: null as number | null,
 } as const
 
+/** Empty env values count as unset, so a blank Vercel variable never renders as "". */
+function env(value: string | undefined): string | null {
+  const v = value?.trim()
+  return v ? v : null
+}
+
+/**
+ * Name, address and phone (NAP) must match the Google Business Profile exactly — mismatched or
+ * invented NAP details hurt local ranking. So nothing here is a placeholder: the phone and
+ * street address render only once the real values are set in the environment, and the city
+ * defaults to the one fact the client has confirmed (Toronto, Ontario, Canada).
+ */
+const address = {
+  street: env(process.env.NEXT_PUBLIC_BUSINESS_STREET),
+  locality: env(process.env.NEXT_PUBLIC_BUSINESS_CITY) ?? 'Toronto',
+  region: env(process.env.NEXT_PUBLIC_BUSINESS_REGION) ?? 'ON',
+  postalCode: env(process.env.NEXT_PUBLIC_BUSINESS_POSTAL_CODE),
+  country: 'CA',
+} as const
+
 export const BUSINESS = {
   name: 'Pholar Natural',
   tagline: "Nature's finest for your crown",
-  email: 'hello@pholarnatural.com',
-  phone: '+1 (416) 555-0142',
-  addressLines: ['Botanical District', 'Studio 104', 'Toronto, Canada'],
+  /** Public inbox shown on the site. Contact-form messages go to the backend's ADMIN_EMAIL. */
+  email: env(process.env.NEXT_PUBLIC_BUSINESS_EMAIL) ?? 'hello@pholarnatural.com',
+  /** Owner-approved public number; must match the Google Business Profile exactly. */
+  phone: env(process.env.NEXT_PUBLIC_BUSINESS_PHONE) ?? '+1 519-778-6410',
+  address,
+  addressLines: [
+    ...(address.street ? [address.street] : []),
+    `${address.locality}, ${address.region}${address.postalCode ? ` ${address.postalCode}` : ''}`,
+    'Canada',
+  ],
+  /** Places the business serves — feeds `areaServed` in structured data. */
+  areaServed: ['Toronto', 'Greater Toronto Area', 'Ontario', 'Canada'],
   /** Mirrors OPEN_WEEKDAYS / SLOT_TIMES above — keep the two in step. */
   hours: 'Mon–Sat, 10:00 AM – 5:00 PM',
 } as const
+
+/** `tel:` href for the phone number, or null while no phone is configured. */
+export function phoneHref(): string | null {
+  return BUSINESS.phone ? `tel:${BUSINESS.phone.replace(/[^\d+]/g, '')}` : null
+}
 
 /**
  * Canonical site URL. Used for metadataBase, sitemap, robots and OG tags.

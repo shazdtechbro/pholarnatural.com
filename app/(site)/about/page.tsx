@@ -8,13 +8,13 @@ import { VALUES } from '@/components/About'
 import { BUSINESS } from '@/lib/config'
 
 export const metadata: Metadata = {
-  title: 'About',
+  title: 'About Us — Natural Hair Care Rooted in African Tradition',
   description:
-    'Pholar Natural bridges raw African tradition and premium clinical-grade organic beauty. Read our story, our sourcing, and the values behind every small-batch formulation.',
+    'Pholar Natural is a Toronto, Canada natural hair care brand and salon bridging African tradition and clinical-grade botanical ingredients. Read our story, sourcing and values.',
   alternates: { canonical: '/about' },
   openGraph: {
-    title: 'About | Pholar Natural',
-    description: 'Haircare rooted in nature and tradition.',
+    title: 'About Us — Natural Hair Care Rooted in African Tradition | Pholar Natural',
+    description: 'Toronto natural hair care, rooted in African tradition.',
     url: '/about',
     images: [{ url: '/images/about/forest-botanicals.webp', alt: 'Lush forest botanicals' }],
   },

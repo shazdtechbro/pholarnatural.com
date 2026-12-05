@@ -3,12 +3,14 @@ import type { Metadata } from 'next'
 import { Mail, MapPin, Phone, Clock } from 'lucide-react'
 import ContactForm from '@/components/ContactForm'
 import { InstagramIcon, FacebookIcon, TikTokIcon } from '@/components/icons/Social'
-import { BUSINESS } from '@/lib/config'
+import { BUSINESS, SITE_URL, phoneHref } from '@/lib/config'
+import { serializeJsonLd } from '@/lib/json-ld'
+import { ORG_ID, breadcrumbJsonLd, socialProfiles } from '@/lib/seo'
 
 export const metadata: Metadata = {
-  title: 'Contact',
+  title: 'Contact Us — Toronto Natural Hair Care & Salon',
   description:
-    'Get in touch with Pholar Natural. Questions about our botanical blends, an order, or an appointment — we reply within 24 hours.',
+    'Email Pholar Natural in Toronto, Canada. Questions about our natural hair products, an order, or a braiding or hair treatment appointment — we reply within 24 hours.',
   alternates: { canonical: '/contact' },
   openGraph: {
     title: 'Contact | Pholar Natural',
@@ -21,6 +23,24 @@ export default async function ContactPage() {
   const settings = await getPublicSettings()
   return (
     <div className="mx-auto max-w-7xl px-5 py-16 md:px-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd([
+            {
+              '@context': 'https://schema.org',
+              '@type': 'ContactPage',
+              url: `${SITE_URL}/contact`,
+              name: 'Contact Pholar Natural',
+              about: { '@id': ORG_ID },
+            },
+            ...(socialProfiles(settings).length > 0
+              ? [{ '@context': 'https://schema.org', '@id': ORG_ID, sameAs: socialProfiles(settings) }]
+              : []),
+            breadcrumbJsonLd([['Contact', '/contact']]),
+          ]),
+        }}
+      />
       <header className="mb-12 max-w-2xl">
         <h1 className="font-headline-display text-headline-lg-mobile text-primary md:text-headline-display">
           Get in Touch
@@ -48,20 +68,22 @@ export default async function ContactPage() {
                 {BUSINESS.email}
               </a>
             </p>
-            <p className="mt-3 flex items-start gap-3 font-body-md text-body-md text-on-surface-variant">
-              <Phone className="mt-0.5 h-5 w-5 shrink-0 text-secondary" aria-hidden="true" />
-              <a
-                href={`tel:${BUSINESS.phone.replace(/\s/g, '')}`}
-                className="hover:text-primary hover:underline"
-              >
-                {BUSINESS.phone}
-              </a>
+            {BUSINESS.phone && (
+              <p className="mt-3 flex items-start gap-3 font-body-md text-body-md text-on-surface-variant">
+                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-secondary" aria-hidden="true" />
+                <a href={phoneHref() ?? undefined} className="hover:text-primary hover:underline">
+                  {BUSINESS.phone}
+                </a>
+              </p>
+            )}
+            <p className="mt-3 font-body-md text-[13px] text-on-surface-variant">
+              Or use the form — it goes straight to our inbox, and we reply within 24 hours.
             </p>
           </section>
 
           <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-6">
             <h2 className="mb-4 font-label-sm text-label-sm font-bold uppercase text-primary">
-              Visit our studio
+              {BUSINESS.address.street ? 'Visit our studio' : 'Where we are'}
             </h2>
             <address className="flex items-start gap-3 font-body-md text-body-md not-italic text-on-surface-variant">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-secondary" aria-hidden="true" />

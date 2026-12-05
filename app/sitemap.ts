@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/config'
-import { getProductSlugs } from '@/lib/api/products'
+import { getProducts } from '@/lib/api/products'
 
 /**
  * Sitemap (doc §1.1.2).
@@ -10,8 +10,6 @@ import { getProductSlugs } from '@/lib/api/products'
  * are already marked `noindex`. Listing them here would contradict that.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const lastModified = new Date()
-
   const staticRoutes: {
     path: string
     priority: number
@@ -32,14 +30,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes.map((r) => ({
+      // No lastModified on static pages: a build timestamp would claim every page changed on
+      // every deploy, which teaches Google to ignore the field.
       url: `${SITE_URL}${r.path}`,
-      lastModified,
       changeFrequency: r.changeFrequency,
       priority: r.priority,
     })),
-    ...(await getProductSlugs()).map((slug) => ({
-      url: `${SITE_URL}/shop/${slug}`,
-      lastModified,
+    // Only products that can actually be bought: a product with no sizes is an empty page.
+    ...(await getProducts())
+      .filter((p) => p.variants.some((v) => v.is_active))
+      .map((p) => ({
+      url: `${SITE_URL}/shop/${p.slug}`,
+      lastModified: new Date(p.updated_at),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
