@@ -2,7 +2,7 @@ from uuid import UUID
 from typing import Any, List, Optional
 
 from pydantic import BaseModel, EmailStr, model_validator, Field
-from app.schemas.common import InputModel, Name
+from app.schemas.common import InputModel, Name, ChargeFields, charge_fields
 from datetime import date, time, datetime
 
 
@@ -86,7 +86,7 @@ class BookingBalanceRequest(InputModel):
     original_total_cents: int | None = Field(default=None, ge=50, le=10000000, strict=True)
 
 
-class BookingDepositResponse(BaseModel):
+class BookingDepositResponse(ChargeFields):
     """Phase 9: Payment Intent created — mount Payment Element using client_secret."""
 
     booking_id: UUID
@@ -113,7 +113,7 @@ class BookingCancelResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class AdminBookingResponse(BaseModel):
+class AdminBookingResponse(ChargeFields):
     total_price_cents: int | None = None
     deposit_paid_cents: int = 0
     balance_paid_cents: int = 0
@@ -149,6 +149,7 @@ class AdminBookingResponse(BaseModel):
         from app.services.booking_balance import summary
         return {
             **summary(data),
+            **charge_fields(data),
             "id": data.id,
             "service_id": data.service_id,
             "service_name": data.service_name_snapshot or (svc.name if svc else "—"),

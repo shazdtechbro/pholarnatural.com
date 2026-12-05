@@ -30,6 +30,21 @@ def cad(value, currency="CAD"):
     return f"{currency} ${value / 100:,.2f}"
 
 
+def charge_note(record):
+    """'Charged USD $38.69 at 1 USD = 1.4213 CAD (Bank of Canada, 2026-12-04).' or None."""
+    charged = getattr(record, "charge_currency", None)
+    if not charged or charged == record.currency or getattr(record, "charge_amount_cents", None) is None:
+        return None
+    rate = getattr(record, "fx_rate", None)
+    basis = ""
+    if rate is not None:
+        basis = f" at 1 {charged} = {format(rate.normalize(), 'f')} {record.currency}"
+        if getattr(record, "fx_source", None) and getattr(record, "fx_rate_date", None):
+            basis += f" ({record.fx_source}, {record.fx_rate_date.isoformat()})"
+    return (f"Your card was charged {cad(record.charge_amount_cents, charged)}{basis}. "
+            "Your bank may show a slightly different amount if it adds a foreign transaction fee.")
+
+
 def message(title, lines, *, action_url=None, action_label=None):
     content = heading(title) + ''.join(paragraph(line) for line in lines)
     if action_url and action_label:
@@ -105,6 +120,8 @@ def order_confirmation_email(order):
         ("Shipping", cad(order.shipping_cents, order.currency)),
         ("Tax", cad(order.tax_cents, order.currency)),
     ], total=("Total paid", cad(order.total_cents, order.currency)))
+    if charge_note(order):
+        content += paragraph(charge_note(order))
     content += paragraph("Shipping to: " + ", ".join(str(v) for v in address.values() if v))
     content += paragraph("We will email you as your order progresses.") + action(url, "View your order")
     return title, frame(title, content)
@@ -129,6 +146,8 @@ def booking_confirmation_email(booking):
         ("Time", f"{booking.start_time}–{booking.end_time}"),
         ("Timezone", settings.BUSINESS_TIMEZONE),
     ], total=("Deposit paid", cad(booking.deposit_cents, booking.currency)))
+    if charge_note(booking):
+        content += paragraph(charge_note(booking))
     if getattr(booking, 'total_price_cents', None) is not None:
         content += details([('Original service price', cad(booking.total_price_cents, booking.currency)), ('Remaining after deposit', cad(booking.total_price_cents - booking.deposit_cents, booking.currency))])
         content += paragraph('After your service, the studio will send a secure link to pay the remaining balance. Your original service price is saved with this booking.')
@@ -159,6 +178,7 @@ def queue_order_paid(db, order):
             [
                 f"PN-{str(order.id)[:8].upper()}",
                 f"{order.customer_name}: {cad(order.total_cents, order.currency)}",
+                *([charge_note(order).split(". Your bank")[0] + "."] if charge_note(order) else []),
             ],
         ),
     )
@@ -177,6 +197,8 @@ def queue_booking_confirmed(db, booking):
                 booking.service.name,
                 str(booking.booking_date),
                 str(booking.start_time),
+                f"Deposit: {cad(booking.deposit_cents, booking.currency)}",
+                *([charge_note(booking).split(". Your bank")[0] + "."] if charge_note(booking) else []),
             ],
         ),
     )

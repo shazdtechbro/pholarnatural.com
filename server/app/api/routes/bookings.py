@@ -20,6 +20,7 @@ from app.services import booking_service
 from app.services.payment_gateway import PaymentGateway
 from app.services.whatsapp import notify, NotificationEvent
 
+from app.schemas.common import charge_fields
 router = APIRouter()
 
 
@@ -104,6 +105,7 @@ def create_booking(
         start_time=db_booking.start_time,
         end_time=db_booking.end_time,
         status=db_booking.status,
+        **charge_fields(db_booking),
     )
 
 

@@ -1,5 +1,5 @@
 """Provider-neutral payment references, plus a durable webhook inbox."""
-from sqlalchemy import Column, String, Integer, DateTime, JSON
+from sqlalchemy import Column, String, Integer, DateTime, JSON, Date, Numeric
 from sqlalchemy.orm import declarative_mixin
 from sqlalchemy.sql import func
 from app.db.database import Base
@@ -18,6 +18,13 @@ class PaymentFields:
     payment_request_hash = Column(String(64))
     payment_request_payload = Column(JSON)
     refunded_cents = Column(Integer, nullable=False, default=0, server_default="0")
+    # What the provider actually charged, when it differs from the purchase currency
+    # (CAD catalogue charged in USD through Bachs). Locked once, before the request is frozen.
+    charge_currency = Column(String(3))
+    charge_amount_cents = Column(Integer)
+    fx_rate = Column(Numeric(12, 6))  # purchase currency per 1 unit of charge currency
+    fx_rate_date = Column(Date)
+    fx_source = Column(String(40))
 
 
 class PaymentEvent(Base):

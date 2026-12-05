@@ -15,6 +15,7 @@ import {
 import { useToast } from '@/context/ToastContext'
 import { listAdminOrders, updateOrderStatus, type AdminOrder } from '@/lib/api/admin-orders'
 import { formatPrice, formatDateShort, formatDateLong } from '@/lib/format'
+import { ChargeReceipt } from '@/components/ChargeNotice'
 
 /** The fulfilment pipeline, in order (doc §1.14.5). */
 const STATUS_FLOW = ['paid', 'confirmed', 'processing', 'shipped', 'delivered'] as const
@@ -279,6 +280,7 @@ function OrderModal({
                 <dd className="text-primary">{formatPrice(order.total_cents, order.currency)}</dd>
               </div>
             </dl>
+            <ChargeReceipt record={order} className="mt-2" />
           </div>
         </section>
 

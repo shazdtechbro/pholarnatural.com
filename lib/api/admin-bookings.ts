@@ -1,6 +1,7 @@
+import type { ChargeDetails } from './payments'
 import { apiClient } from './client'
 
-export interface AdminBooking {
+export interface AdminBooking extends ChargeDetails {
   total_price_cents: number | null
   deposit_paid_cents: number
   balance_paid_cents: number

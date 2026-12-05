@@ -11,6 +11,7 @@ import { useCart } from '@/context/CartContext'
 import { formatPrice } from '@/lib/format'
 import { CURRENCY } from '@/lib/config'
 import { createOrder } from '@/lib/api/orders'
+import { ChargeEstimate } from '@/components/ChargeNotice'
 import { getPublicSettings } from '@/lib/api/settings'
 import { validateDiscount } from '@/lib/api/discounts'
 import type { ShippingAddress } from '@/lib/types'
@@ -523,6 +524,8 @@ function CheckoutForm() {
               <dd className="text-primary">{formatPrice(effectiveTotalCents)}</dd>
             </div>
           </dl>
+
+          {ratesReady && <ChargeEstimate amountCents={effectiveTotalCents} label="order total" />}
 
           <p className="mt-4 rounded-xl bg-surface-container-lowest px-4 py-3 font-body-md text-[12px] text-on-surface-variant">
             You&apos;ll complete payment on the payment provider&apos;s secure hosted page. Your card details

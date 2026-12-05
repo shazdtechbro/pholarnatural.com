@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { cancelBooking, getBookingConfirmation, payBookingBalance, type BookingConfirmation } from '@/lib/api/bookings'
 import { formatPrice, formatDateLong, formatTime } from '@/lib/format'
+import { ChargeReceipt } from '@/components/ChargeNotice'
 
 function Confirmation() {
   const params = useSearchParams(),
@@ -120,6 +121,7 @@ function Confirmation() {
             {booking.balance_paid_cents > 0 && <div><dt>Balance payments received</dt><dd>{formatPrice(booking.balance_paid_cents, booking.currency)}</dd></div>}
             {booking.balance_due_cents != null && <div className="border-t pt-4 font-semibold text-primary"><dt>Remaining balance</dt><dd>{formatPrice(booking.balance_due_cents, booking.currency)}</dd></div>}
           </dl>
+          <ChargeReceipt record={booking} className="mt-4" />
           <p className="my-5" role="status">
             {booking.balance_status === 'paid' ? 'Your deposit and remaining balance have been verified. Your receipt has been emailed to you.' : booking.balance_status === 'review_required' ? 'This payment needs review. Please contact the studio before making any further payment.' : booking.status === 'completed' ? (balanceReturn ? 'We are checking your payment. This page updates only after verification. You can refresh to check again; please do not pay again if you have already paid.' : balanceCancelled ? 'Checkout was closed. Your deposit is still recorded. You can retry the remaining payment below.' : 'Your deposit has been deducted. Pay only the remaining amount below.') : booking.status === 'pending'
               ? 'We are waiting for verified deposit confirmation. Please check back shortly if you have paid.'

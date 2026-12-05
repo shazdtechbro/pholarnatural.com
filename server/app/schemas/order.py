@@ -3,7 +3,7 @@ from typing import Any, List, Optional
 
 from pydantic import BaseModel, EmailStr, model_validator, Field
 from typing import Literal
-from app.schemas.common import InputModel, Name
+from app.schemas.common import InputModel, Name, ChargeFields, charge_fields
 from datetime import date, datetime
 
 
@@ -73,7 +73,7 @@ class OrderCreateResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class OrderCheckoutResponse(BaseModel):
+class OrderCheckoutResponse(ChargeFields):
     """Phase 9: Stripe Checkout Session created — redirect the customer to checkout_url."""
 
     order_id: UUID
@@ -108,7 +108,7 @@ class OrderItemResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class AdminOrderResponse(BaseModel):
+class AdminOrderResponse(ChargeFields):
     payment_environment: str = "legacy"
     payment_provider: str = "stripe"
     id: UUID
@@ -134,6 +134,7 @@ class AdminOrderResponse(BaseModel):
         if isinstance(data, dict):
             return data
         return {
+            **charge_fields(data),
             "id": data.id,
             "order_number": f"PN-{str(data.id)[:8].upper()}",
             "customer_name": data.customer_name,

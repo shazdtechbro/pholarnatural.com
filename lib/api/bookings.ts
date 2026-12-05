@@ -97,7 +97,7 @@ export async function cancelBooking(
   })
 }
 
-export type BookingConfirmation = Omit<import('@/lib/types').Booking, 'status'> & {
+export type BookingConfirmation = Omit<import('@/lib/types').Booking, 'status'> & import('./payments').ChargeDetails & {
   service_name: string
   status: string
   total_price_cents: number | null

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import { getOrderConfirmation, type ConfirmedOrder } from '@/lib/api/orders'
 import { useCart } from '@/context/CartContext'
 import { formatPrice } from '@/lib/format'
+import { ChargeReceipt } from '@/components/ChargeNotice'
 
 function OrderConfirmation() {
   const params = useSearchParams(),
@@ -107,6 +108,7 @@ function OrderConfirmation() {
           </div>
         ))}
       </dl>
+      <ChargeReceipt record={order} className="mb-5" />
       <h2 className="font-bold">Shipping address</h2>
       <address className="my-4 not-italic">
         {Object.values(order.shipping_address).filter(Boolean).join(', ')}

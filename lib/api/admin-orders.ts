@@ -1,3 +1,4 @@
+import type { ChargeDetails } from './payments'
 import { apiClient } from './client'
 
 export interface AdminOrderItem {
@@ -18,7 +19,7 @@ export interface AdminOrderShippingAddress {
   country: string
 }
 
-export interface AdminOrder {
+export interface AdminOrder extends ChargeDetails {
   payment_environment?: string
   payment_provider?: string
   id: string

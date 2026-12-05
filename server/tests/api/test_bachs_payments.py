@@ -70,7 +70,8 @@ def test_hosted_order_server_totals_request_reuse_and_sandbox_receipts(client, d
     first = client.post('/api/v1/orders/', json=payload(variant), headers=headers)
     assert first.status_code == 201, first.text
     second = client.post('/api/v1/orders/', json=payload(variant), headers=headers)
-    assert second.json() == first.json()
+    # Same purchase and checkout; only the freshly signed confirmation token may differ.
+    assert {k: v for k, v in second.json().items() if k != 'confirmation_token'} == {k: v for k, v in first.json().items() if k != 'confirmation_token'}
     assert len(requests) == 1
     order = db_session.get(Order, UUID(first.json()['order_id']))
     assert order.stripe_session_id is None and order.payment_provider == 'bachs' and order.currency == 'USD'

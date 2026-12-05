@@ -18,6 +18,7 @@ import {
   Lock,
 } from 'lucide-react'
 import BookingCalendar from '@/components/BookingCalendar'
+import { ChargeEstimate } from '@/components/ChargeNotice'
 import { Field } from '@/components/FormField'
 import { type Slot } from '@/lib/data'
 import { getAvailableSlots, createBooking, type BookingDepositResponse } from '@/lib/api/bookings'
@@ -555,6 +556,7 @@ export default function BookingFlow({ services, blockedDates }: BookingFlowProps
                 The remaining {formatPrice(service.price_cents - deposit)} is payable in the studio.
                 All prices in {CURRENCY}.
               </p>
+              <ChargeEstimate amountCents={deposit} label="deposit" />
             </aside>
           </div>
         </form>

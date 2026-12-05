@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     PAYMENT_SANDBOX_INSTANCE: bool = False
     ALLOW_SANDBOX_CHECKOUT: bool = False
     USD_CATALOG_APPROVED: bool = False
+    # The owner has confirmed the catalogue prices are CAD (required before live Bachs in CAD).
+    CAD_CATALOG_APPROVED: bool = False
+    # Oldest Bank of Canada rate accepted for a CAD→USD charge (covers weekends and holidays).
+    FX_MAX_RATE_AGE_DAYS: int = Field(default=4, ge=1, le=7)
     PAYMENT_NOTIFICATIONS_ENABLED: bool = True
     PRICING_CURRENCY: Literal["CAD", "USD"] = "CAD"
 
@@ -103,10 +107,11 @@ class Settings(BaseSettings):
             prefix = "sk_sandbox_" if self.BACHS_ENVIRONMENT == "sandbox" else "sk_live_"
             if self.BACHS_API_KEY and not self.BACHS_API_KEY.startswith(prefix):
                 raise ValueError("Bachs key does not match its configured environment.")
-            if self.PRICING_CURRENCY != "USD":
-                raise ValueError("Bachs checkout requires an explicitly approved USD catalog.")
-            if self.BACHS_ENVIRONMENT == "live" and (self.PAYMENT_SANDBOX_INSTANCE or not self.USD_CATALOG_APPROVED):
-                raise ValueError("Live Bachs requires approved USD prices and a live deployment.")
+            # Bachs charges cards in USD. A CAD catalogue is converted per purchase at the
+            # recorded Bank of Canada rate (app/services/fx.py); a USD catalogue is charged as-is.
+            approved = self.USD_CATALOG_APPROVED if self.PRICING_CURRENCY == "USD" else self.CAD_CATALOG_APPROVED
+            if self.BACHS_ENVIRONMENT == "live" and (self.PAYMENT_SANDBOX_INSTANCE or not approved):
+                raise ValueError("Live Bachs requires owner-approved catalogue prices and a live deployment.")
             if self.BACHS_ENVIRONMENT == "sandbox" and not (self.PAYMENT_SANDBOX_INSTANCE or self.ALLOW_SANDBOX_CHECKOUT):
                 raise ValueError("Bachs sandbox must use a separate application database and deployment.")
         ZoneInfo(self.BUSINESS_TIMEZONE)

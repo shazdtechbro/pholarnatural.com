@@ -126,7 +126,7 @@ def test_legacy_confirmation_future_and_unsupported_currency(client, db_session,
     assert release(client, booking).status_code == 409
     assert release(client, booking, original_total_cents=9000).status_code == 422
     assert release(client, booking, original_total_cents=True).status_code == 422
-    booking.currency = 'CAD'; db_session.commit()
+    booking.currency = 'EUR'; db_session.commit()
     assert release(client, booking, original_total_cents=9999).status_code == 409
     booking.currency = 'USD'; booking.booking_date = utcnow().date() + timedelta(days=2); db_session.commit()
     assert release(client, booking, original_total_cents=9999).status_code == 409

@@ -7,7 +7,7 @@ from app.core.security import customer_token
 from app.core.transactions import transaction_lock
 from app.models.booking import Booking, BookingBalancePayment
 from app.services.bachs_gateway import BachsGateway, BachsError, resource_id
-from app.services.email import queue_email, queue_admin, message, cad
+from app.services.email import queue_email, queue_admin, message, cad, charge_note
 from app.services.email_design import frame, heading, paragraph, reference, details, action
 from app.services.mail_delivery import utcnow
 
@@ -32,7 +32,7 @@ def customer_url(booking):
     return settings.DOMAIN.rstrip('/') + f'/book/confirmation?id={booking.id}&token={customer_token("booking", booking.id)}'
 
 
-def balance_email(booking, paid=False):
+def balance_email(booking, paid=False, attempt=None):
     info = summary(booking)
     title = 'Your service is fully paid' if paid else 'Your remaining service payment'
     content = heading(title) + paragraph('Thank you for choosing Pholar Natural.' if paid else 'Your service is complete. You can now pay the remaining balance securely online.')
@@ -42,6 +42,8 @@ def balance_email(booking, paid=False):
                         ('Deposit paid', cad(info['deposit_paid_cents'], booking.currency)),
                         ('Balance payments received', cad(info['balance_paid_cents'], booking.currency))],
                        total=('Remaining balance', cad(info['balance_due_cents'], booking.currency)))
+    if attempt is not None and charge_note(attempt):
+        content += paragraph(charge_note(attempt))
     content += action(customer_url(booking), 'View your receipt' if paid else 'Pay remaining balance')
     return title, frame(title, content)
 
@@ -53,7 +55,7 @@ def request_balance(db, booking_id, original_total_cents=None):
         raise HTTPException(404, 'Booking not found.')
     if booking.status not in ('confirmed', 'completed') or not booking.payment_charge_id:
         raise HTTPException(409, 'A verified deposit is required before requesting the balance.')
-    if settings.PAYMENT_PROVIDER != 'bachs' or booking.payment_provider != 'bachs' or booking.currency != 'USD' or booking.payment_environment != settings.BACHS_ENVIRONMENT:
+    if settings.PAYMENT_PROVIDER != 'bachs' or booking.payment_provider != 'bachs' or booking.currency not in ('USD', 'CAD') or booking.payment_environment != settings.BACHS_ENVIRONMENT:
         raise HTTPException(409, 'This older payment requires manual review before online balance collection.')
     from zoneinfo import ZoneInfo
     if datetime.combine(booking.booking_date, booking.start_time, ZoneInfo(settings.BUSINESS_TIMEZONE)) > utcnow():
@@ -94,7 +96,7 @@ def checkout(db, booking_id, gateway=None):
     if not info['balance_due_cents']:
         return {'checkout_url': None, 'fully_paid': True}
     gateway = gateway or BachsGateway()
-    if settings.PAYMENT_PROVIDER != 'bachs' or booking.payment_provider != 'bachs' or booking.currency != 'USD' or booking.payment_environment != gateway.environment:
+    if settings.PAYMENT_PROVIDER != 'bachs' or booking.payment_provider != 'bachs' or booking.currency not in ('USD', 'CAD') or booking.payment_environment != gateway.environment:
         raise HTTPException(409, 'Payment configuration does not match this booking.')
     attempt = db.query(BookingBalancePayment).filter_by(booking_id=booking.id, status='pending').first()
     if attempt and attempt.payment_checkout_id:
@@ -117,14 +119,17 @@ def checkout(db, booking_id, gateway=None):
         db.add(attempt)
         db.flush()
     if not attempt.payment_request_payload:
+        from app.services.fx import lock_charge
         metadata = {'type': 'booking_balance', 'balance_id': str(attempt.id), 'booking_id': str(booking.id)}
         url = customer_url(booking)
-        attempt.payment_request_payload = gateway.checkout_payload(attempt.amount_cents, metadata, booking.customer_email, url + '&balance_return=1', url + '&balance_cancelled=1',
+        # The balance is a new charge, converted at the rate on the day it is paid.
+        _, charge_cents = lock_charge(db, attempt, attempt.amount_cents)
+        attempt.payment_request_payload = gateway.checkout_payload(charge_cents, metadata, booking.customer_email, url + '&balance_return=1', url + '&balance_cancelled=1',
             methods=['USD_CARD', 'NGN_CARD', 'MOMO_GHS', 'MOMO_KES', 'MOMO_TZS', 'MOMO_UGX', 'MOMO_XAF', 'MOMO_XOF', 'MOMO_RWF', 'MOMO_MWK', 'MOMO_ZMW'])
     # Freeze the exact payload and identity before an ambiguous network write.
     db.commit()
     try:
-        result = gateway.checkout(attempt.amount_cents, {}, booking.customer_email, '', '', frozen_body=attempt.payment_request_payload)
+        result = gateway.checkout(attempt.charge_amount_cents or attempt.amount_cents, {}, booking.customer_email, '', '', frozen_body=attempt.payment_request_payload)
     except BachsError:
         raise HTTPException(502, 'Payment setup could not be confirmed. Retry here; your payment reference is preserved.') from None
     attempt.payment_checkout_id = result['session_id']
@@ -151,7 +156,7 @@ def confirm(db, attempt):
     attempt.paid_at = utcnow()
     db.flush()
     db.expire(booking, ['balance_payments'])
-    content = balance_email(booking, paid=True)
+    content = balance_email(booking, paid=True, attempt=attempt)
     queue_email(db, f'booking:{booking.id}:balance_paid', booking.customer_email, *content)
     queue_admin(db, f'booking:{booking.id}:balance_paid', content)
     from app.services.whatsapp import notify, NotificationEvent

@@ -9,6 +9,7 @@ from app.models.booking import Booking, BookingBalancePayment
 from app.models.product import ProductVariant
 from app.services.bachs_gateway import BachsGateway, BachsError, cents, resource_id
 from app.services.mail_delivery import utcnow
+from app.services.fx import expected_charge, provider_to_record_cents
 from app.services import order_service, booking_service
 from app.services.email import queue_email, queue_admin, message, queue_order_status, queue_booking_cancelled, queue_payment_failed
 
@@ -51,8 +52,10 @@ def verify_collection(db, event, gateway):
     amount = record.amount_cents if balance else record.total_cents if isinstance(record, Order) else record.deposit_cents
     kind = "booking_balance" if balance else "order" if isinstance(record, Order) else "booking"
     metadata_key = "balance_id" if balance else kind+"_id"
-    if (checkout.get("checkout_id") != checkout_id or checkout.get("currency") != record.currency
-            or cents(checkout.get("amount")) != amount
+    # Verify against the charge recorded at checkout (USD for a CAD purchase), never a fresh rate.
+    charge_currency, charge_cents = expected_charge(record, amount)
+    if (checkout.get("checkout_id") != checkout_id or checkout.get("currency") != charge_currency
+            or cents(checkout.get("amount")) != charge_cents
             or checkout.get("reference") != kind+"-"+str(record.id)
             or (checkout.get("metadata") or {}).get(metadata_key) != str(record.id)
             or (balance and ((checkout.get("metadata") or {}).get('booking_id') != str(record.booking_id) or (checkout.get("metadata") or {}).get('type') != 'booking_balance'))):
@@ -118,7 +121,7 @@ def handle(db, event, gateway):
                     return
                 payment = gateway.request('GET', '/v1/payments/' + resource_id(charge_id))
                 full = payment.get('status') in ('refunded', 'auto_refunded')
-                record.refunded_cents = record.amount_cents if full else min(record.amount_cents, cents(refund.get('refunded_amount', '0.00')))
+                record.refunded_cents = record.amount_cents if full else min(record.amount_cents, provider_to_record_cents(record, cents(refund.get('refunded_amount', '0.00'))))
                 record.status = 'refunded' if full else 'needs_review'
                 content = message('Service balance refund completed', [f'PN-{str(record.booking_id)[:8].upper()}', 'Your refund was sent to the original payment method. Your bank or payment provider determines when it appears.'])
                 queue_email(db, 'bachs-refund:'+refund_id, record.booking.customer_email, *content)
@@ -146,7 +149,7 @@ def handle(db, event, gateway):
                 record.status = "refunded"
                 record.refunded_cents = amount
             else:
-                record.refunded_cents = min(amount, cents(refund.get("refunded_amount", "0.00")))
+                record.refunded_cents = min(amount, provider_to_record_cents(record, cents(refund.get("refunded_amount", "0.00"))))
                 alert(db, event, "Partial refund needs review", "A partial refund was recorded. Remaining fulfilment requires review.")
             content = message("Refund completed" if full else "Partial refund completed", [f"Reference PN-{str(record.id)[:8].upper()}", "Your refund was sent to the original payment method. Your bank or payment provider determines when it appears."])
             queue_email(db, "bachs-refund:"+refund_id, record.customer_email, *content)

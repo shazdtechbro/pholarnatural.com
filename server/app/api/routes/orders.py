@@ -6,6 +6,7 @@ from app.schemas.order import OrderCreate, OrderCheckoutResponse, AdminOrderResp
 from app.services import order_service
 from app.core.security import customer_token, verify_customer_token
 
+from app.schemas.common import charge_fields
 router = APIRouter()
 
 
@@ -27,6 +28,7 @@ def create_order(
         total_cents=order.total_cents,
         currency=order.currency,
         status=order.status,
+        **charge_fields(order),
     )
 
 

@@ -54,7 +54,13 @@ def resume_bachs(db, record, gateway):
     cancel_url = settings.DOMAIN+("/cart" if kind == "order" else "/book")
     methods = None if kind == "order" else ["USD_CARD", "NGN_CARD", "MOMO_GHS", "MOMO_KES", "MOMO_TZS", "MOMO_UGX", "MOMO_XAF", "MOMO_XOF", "MOMO_RWF", "MOMO_MWK", "MOMO_ZMW"]
     if not record.payment_request_payload:
+        from app.services.fx import lock_charge
+        # The catalogue amount is in the purchase currency; Bachs is sent the locked USD charge.
+        _, amount = lock_charge(db, record, amount)
         record.payment_request_payload = gateway.checkout_payload(amount, metadata, record.customer_email, success_url, cancel_url, methods)
+    else:
+        from app.services.fx import expected_charge
+        _, amount = expected_charge(record, amount)
     # Freeze the exact request, including signed return links, before an uncertain write.
     db.commit()
     try:

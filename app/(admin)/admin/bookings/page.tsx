@@ -35,6 +35,7 @@ import {
 } from '@/lib/api/admin-bookings'
 import { formatDateShort, formatDateLong, formatTime, formatPrice, toISODate } from '@/lib/format'
 import { OPEN_WEEKDAYS } from '@/lib/config'
+import { ChargeReceipt } from '@/components/ChargeNotice'
 
 const MONTHS = [
   'January',
@@ -411,7 +412,10 @@ export default function AdminBookingsPage() {
                         {formatTime(b.start_time)}–{formatTime(b.end_time)}
                       </span>
                     </Td>
-                    <Td>{formatPrice(b.deposit_cents, b.currency)}</Td>
+                    <Td>
+                      {formatPrice(b.deposit_cents, b.currency)}
+                      <ChargeReceipt record={b} className="block text-[11px]" />
+                    </Td>
                     <Td>
                       <span className="block font-semibold">{b.balance_due_cents == null ? 'Original price needed' : formatPrice(b.balance_due_cents, b.currency)}</span>
                       <span className="block text-[12px]">{b.balance_status === 'paid' ? 'Fully paid' : b.balance_status === 'review_required' ? 'Needs review' : b.balance_requested_at ? 'Payment requested' : 'Due after service'}</span>
@@ -481,7 +485,7 @@ function BalanceDialog({ booking, onClose, onSaved }: { booking: AdminBooking; o
   return <Modal open onClose={() => { if (!busy) onClose() }} title="Complete service & request payment">
     <p className="mb-5 text-sm leading-7">Confirm that you have rendered {booking.service_name} for {booking.customer_name}. The customer receives a secure payment link and can also pay from their booking page.</p>
     <form onSubmit={async (event) => { event.preventDefault(); setError(''); if (booking.total_price_cents == null && (enteredCents == null || !Number.isSafeInteger(enteredCents) || enteredCents > 10000000)) { setError('Enter the original agreed price with at most two decimal places.'); return } setBusy(true); try { onSaved(await requestBookingBalance(booking.id, booking.total_price_cents == null ? enteredCents! : undefined)) } catch (err) { setError(err instanceof Error ? err.message : 'Could not request payment. Please retry.')} finally {setBusy(false)} }}>
-      {booking.total_price_cents == null && <Field required label={`Original agreed service price (${booking.currency ?? 'USD'})`} inputMode="decimal" value={originalPrice} onChange={(event) => setOriginalPrice(event.target.value)} hint="This older booking has no saved price. Check the original agreement; do not use today’s service price. This amount will be locked." />}
+      {booking.total_price_cents == null && <Field required label={`Original agreed service price (${booking.currency ?? 'CAD'})`} inputMode="decimal" value={originalPrice} onChange={(event) => setOriginalPrice(event.target.value)} hint="This older booking has no saved price. Check the original agreement; do not use today’s service price. This amount will be locked." />}
       <dl className="my-5 space-y-3 rounded-xl bg-surface-container-low p-5 text-sm"><div className="flex justify-between gap-3"><dt>Original price</dt><dd>{total == null ? 'Enter above' : formatPrice(total, booking.currency)}</dd></div><div className="flex justify-between gap-3"><dt>Deposit already paid</dt><dd>− {formatPrice(deposit, booking.currency)}</dd></div><div className="flex justify-between gap-3 border-t pt-3 font-semibold"><dt>Customer pays now</dt><dd>{due == null ? '—' : formatPrice(due, booking.currency)}</dd></div></dl>
       {error && <p role="alert" className="mb-4 text-sm text-error">{error}</p>}
       <div className="flex flex-wrap justify-end gap-3"><AdminButton type="button" variant="secondary" disabled={busy} onClick={onClose}>Go back</AdminButton><AdminButton type="submit" disabled={busy || due == null || due <= 0}>{busy ? 'Requesting…' : 'Service rendered — send payment request'}</AdminButton></div>

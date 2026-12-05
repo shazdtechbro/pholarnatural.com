@@ -11,9 +11,25 @@ from app.models.notification import EmailDelivery
 router = APIRouter()
 
 
+def charge_terms(db):
+    """How a purchase in the catalogue currency is charged. Bachs charges cards in USD."""
+    if settings.PAYMENT_PROVIDER != "bachs" or settings.PRICING_CURRENCY == "USD":
+        return {"charge_currency": settings.PRICING_CURRENCY, "fx": None}
+    from app.services.fx import current_rate, FxUnavailable
+    try:
+        rate = current_rate(db)
+        db.commit()  # keep the refreshed fallback rate
+    except FxUnavailable:
+        db.rollback()
+        return {"charge_currency": "USD", "fx": None, "fx_unavailable": True}
+    return {"charge_currency": "USD",
+            "fx": {"base": settings.PRICING_CURRENCY, "quote": "USD", "cad_per_usd": str(rate.cad_per_usd),
+                   "date": rate.published.isoformat(), "source": rate.source}}
+
+
 @router.get("/info")
-def info():
-    return {"provider": settings.PAYMENT_PROVIDER,
+def info(db: Session = Depends(get_db)):
+    return {**charge_terms(db), "provider": settings.PAYMENT_PROVIDER,
             "environment": settings.BACHS_ENVIRONMENT if settings.PAYMENT_PROVIDER == "bachs" else "legacy",
             "currency": settings.PRICING_CURRENCY,
             "sandbox": settings.PAYMENT_PROVIDER == "bachs" and settings.BACHS_ENVIRONMENT == "sandbox",

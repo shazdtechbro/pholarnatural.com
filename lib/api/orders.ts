@@ -1,3 +1,4 @@
+import type { ChargeDetails } from './payments'
 import { apiClient } from './client'
 
 // ─── Public payload / response types ─────────────────────────────────────────
@@ -37,7 +38,7 @@ export async function createOrder(payload: OrderPayload, requestId?: string): Pr
   })
 }
 
-export interface ConfirmedOrder {
+export interface ConfirmedOrder extends ChargeDetails {
   id: string
   order_number: string
   customer_name: string
