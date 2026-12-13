@@ -104,8 +104,8 @@ services:
       - AUTHENTICATION_TYPE=apikey
       - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY}
       - AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES=true
-      # Fix: prevents "Couldn't link device" Baileys pairing handshake rejection
-      - CONFIG_SESSION_PHONE_VERSION=2.3000.1029193574
+      # No CONFIG_SESSION_PHONE_VERSION pin: Evolution fetches the current WhatsApp Web version at start.
+      # A pinned version goes stale within weeks and WhatsApp then refuses to link ("Couldn't link device").
       - QRCODE_LIMIT=30
       # Separate DB avoids Prisma migration conflict (P3005) with pholar_natural
       - DATABASE_ENABLED=true
