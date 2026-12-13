@@ -15,7 +15,7 @@ import {
   AdminButton,
   EmptyState,
 } from '@/components/admin/ui'
-import { Field, TextareaField } from '@/components/FormField'
+import { Field, MoneyField, TextareaField } from '@/components/FormField'
 import { useToast } from '@/context/ToastContext'
 import {
   listAdminProducts,
@@ -518,14 +518,12 @@ function ProductForm({
                     })
                   }
                 />
-                <Field
+                <MoneyField
                   label={`Price in ${CURRENCY}`}
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={v.price_cents / 100}
+                  required
+                  cents={v.price_cents}
                   hint={`Enter dollars, e.g. 25 for ${CURRENCY} $25.00.`}
-                  onChange={(e) => patchVariant(v.id, { price_cents: Math.round(Number(e.target.value) * 100) })}
+                  onCents={(price_cents) => patchVariant(v.id, { price_cents })}
                 />
                 <Field
                   label="Stock"

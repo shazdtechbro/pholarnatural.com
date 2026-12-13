@@ -17,7 +17,7 @@ import {
   AdminButton,
   EmptyState,
 } from '@/components/admin/ui'
-import { Field, TextareaField } from '@/components/FormField'
+import { Field, MoneyField, TextareaField } from '@/components/FormField'
 import { useToast } from '@/context/ToastContext'
 import { formatPrice, formatDuration } from '@/lib/format'
 import {
@@ -348,15 +348,12 @@ function ServiceForm({
             hint={formatDuration(values.duration_minutes)}
             onChange={(e) => setValues((v) => ({ ...v, duration_minutes: Number(e.target.value) }))}
           />
-          <Field
+          <MoneyField
             label={`Price in ${CURRENCY}`}
-            type="number"
             required
-            min={0}
-            step="0.01"
-            value={values.price_cents / 100}
+            cents={values.price_cents}
             hint={`Enter dollars, e.g. 80 for ${CURRENCY} $80.00. The booking deposit is calculated automatically.`}
-            onChange={(e) => setValues((v) => ({ ...v, price_cents: Math.round(Number(e.target.value) * 100) }))}
+            onCents={(price_cents) => setValues((v) => ({ ...v, price_cents }))}
           />
         </div>
 

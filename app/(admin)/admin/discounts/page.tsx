@@ -14,7 +14,7 @@ import {
   AdminButton,
   EmptyState,
 } from '@/components/admin/ui'
-import { Field } from '@/components/FormField'
+import { Field, MoneyField } from '@/components/FormField'
 import { useToast } from '@/context/ToastContext'
 import {
   listAdminDiscounts,
@@ -308,21 +308,27 @@ function DiscountForm({
           </select>
         </div>
 
-        <Field
-          label={values.discount_type === 'percentage' ? 'Percentage' : `Amount in ${CURRENCY}`}
-          type="number"
-          required
-          min={1}
-          max={values.discount_type === 'percentage' ? 100 : undefined}
-          step={values.discount_type === 'percentage' ? 1 : 0.01}
-          value={values.discount_type === 'percentage' ? values.value : values.value / 100}
-          hint={
-            values.discount_type === 'percentage'
-              ? `${values.value}% off the order`
-              : `${formatPrice(values.value)} off the order`
-          }
-          onChange={(e) => setValues((v) => ({ ...v, value: values.discount_type === 'percentage' ? Number(e.target.value) : Math.round(Number(e.target.value) * 100) }))}
-        />
+        {values.discount_type === 'percentage' ? (
+          <Field
+            label="Percentage"
+            type="number"
+            required
+            min={1}
+            max={100}
+            step={1}
+            value={values.value}
+            hint={`${values.value}% off the order`}
+            onChange={(e) => setValues((v) => ({ ...v, value: Number(e.target.value) }))}
+          />
+        ) : (
+          <MoneyField
+            label={`Amount in ${CURRENCY}`}
+            required
+            cents={values.value}
+            hint={`${formatPrice(values.value)} off the order`}
+            onCents={(value) => setValues((v) => ({ ...v, value }))}
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
@@ -333,18 +339,15 @@ function DiscountForm({
             hint={values.max_uses ? undefined : 'Leave blank for unlimited'}
             onChange={(e) => setValues((v) => ({ ...v, max_uses: e.target.value }))}
           />
-          <Field
+          <MoneyField
             label={`Minimum order in ${CURRENCY}`}
-            type="number"
-            min={0}
-            step="0.01"
-            value={values.min_order_cents ? Number(values.min_order_cents) / 100 : ''}
+            cents={Number(values.min_order_cents || 0)}
             hint={
               values.min_order_cents
                 ? formatPrice(Number(values.min_order_cents))
                 : 'Leave blank for no minimum'
             }
-            onChange={(e) => setValues((v) => ({ ...v, min_order_cents: e.target.value ? String(Math.round(Number(e.target.value) * 100)) : '' }))}
+            onCents={(cents) => setValues((v) => ({ ...v, min_order_cents: cents ? String(cents) : '' }))}
           />
         </div>
 

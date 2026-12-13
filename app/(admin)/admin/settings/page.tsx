@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import { PageHeader, AdminButton } from '@/components/admin/ui'
-import { Field } from '@/components/FormField'
+import { Field, MoneyField } from '@/components/FormField'
 import { useToast } from '@/context/ToastContext'
 import {
   loadAdminSettings,
@@ -520,47 +520,32 @@ export default function AdminSettingsPage() {
             <p className="mb-5 font-body-md text-body-md text-on-surface-variant">
               Rates are applied at checkout based on destination country. Enter {CURRENCY} dollars, for example 9.95 for $9.95.
             </p>
-            <Field
+            <MoneyField
               label={`Free shipping above (${CURRENCY})`}
-              type="number"
-              min={0}
-              step="0.01"
-                value={settings.free_shipping_threshold_cents / 100}
-              onChange={(e) => set('free_shipping_threshold_cents', Math.round(Number(e.target.value) * 100))}
+              cents={settings.free_shipping_threshold_cents}
+              onCents={(cents) => set('free_shipping_threshold_cents', cents)}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
+              <MoneyField
                 label={`Canada rate (${CURRENCY})`}
-                type="number"
-                min={0}
-                step="0.01"
-                value={settings.shipping_rate_domestic_cents / 100}
+                cents={settings.shipping_rate_domestic_cents}
                 hint={`For example 9.95 means ${CURRENCY} $9.95.`}
-                onChange={(e) => set('shipping_rate_domestic_cents', Math.round(Number(e.target.value) * 100))}
+                onCents={(cents) => set('shipping_rate_domestic_cents', cents)}
               />
-              <Field
+              <MoneyField
                 label={`United States rate (${CURRENCY})`}
-                type="number"
-                min={0}
-                step="0.01"
-                value={settings.shipping_rate_us_cents / 100}
-                onChange={(e) => set('shipping_rate_us_cents', Math.round(Number(e.target.value) * 100))}
+                cents={settings.shipping_rate_us_cents}
+                onCents={(cents) => set('shipping_rate_us_cents', cents)}
               />
-              <Field
+              <MoneyField
                 label={`United Kingdom rate (${CURRENCY})`}
-                type="number"
-                min={0}
-                step="0.01"
-                value={settings.shipping_rate_uk_cents / 100}
-                onChange={(e) => set('shipping_rate_uk_cents', Math.round(Number(e.target.value) * 100))}
+                cents={settings.shipping_rate_uk_cents}
+                onCents={(cents) => set('shipping_rate_uk_cents', cents)}
               />
-              <Field
+              <MoneyField
                 label={`International rate (${CURRENCY})`}
-                type="number"
-                min={0}
-                step="0.01"
-                value={settings.shipping_rate_international_cents / 100}
-                onChange={(e) => set('shipping_rate_international_cents', Math.round(Number(e.target.value) * 100))}
+                cents={settings.shipping_rate_international_cents}
+                onCents={(cents) => set('shipping_rate_international_cents', cents)}
               />
             </div>
             <div className="mt-4 max-w-xs">

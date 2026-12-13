@@ -1,7 +1,8 @@
 'use client'
 
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { AlertCircle } from 'lucide-react'
+import { centsToMoneyInput, parseMoneyInput } from '@/lib/money-input'
 
 interface BaseProps {
   label: string
@@ -64,6 +65,49 @@ export function Field({
         </p>
       )}
     </div>
+  )
+}
+
+/**
+ * Dollar amount input that reports whole cents. It keeps the text as typed (an empty box, a trailing
+ * dot, a comma as the decimal point) instead of rebuilding it from cents on every keystroke, which
+ * snapped the box back to "0".
+ */
+export function MoneyField({
+  cents,
+  onCents,
+  ...props
+}: BaseProps &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+    cents: number
+    onCents: (cents: number) => void
+  }) {
+  const [text, setText] = useState(() => centsToMoneyInput(cents))
+  const [shownCents, setShownCents] = useState(cents)
+  if (cents !== shownCents) {
+    // The amount was changed from outside (form reset, saved data loaded): show it.
+    setShownCents(cents)
+    setText(centsToMoneyInput(cents))
+  }
+
+  return (
+    <Field
+      {...props}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      pattern="\s*\$?\s*\d*[.,]?\d{0,2}\s*"
+      title="An amount such as 25 or 25.50"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        const next = parseMoneyInput(e.target.value)
+        if (next !== null) {
+          setShownCents(next)
+          onCents(next)
+        }
+      }}
+    />
   )
 }
 
