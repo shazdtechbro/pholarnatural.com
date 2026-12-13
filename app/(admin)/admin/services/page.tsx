@@ -4,6 +4,7 @@ import { uploadSettingsImage } from '@/lib/api/admin-settings'
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
+import { CURRENCY } from '@/lib/config'
 import { Plus, Pencil, Trash2, Scissors, Loader2 } from 'lucide-react'
 import {
   PageHeader,
@@ -348,13 +349,13 @@ function ServiceForm({
             onChange={(e) => setValues((v) => ({ ...v, duration_minutes: Number(e.target.value) }))}
           />
           <Field
-            label="Price in USD"
+            label={`Price in ${CURRENCY}`}
             type="number"
             required
             min={0}
             step="0.01"
             value={values.price_cents / 100}
-            hint="Enter dollars, e.g. 80 for USD $80.00. The booking deposit is calculated automatically."
+            hint={`Enter dollars, e.g. 80 for ${CURRENCY} $80.00. The booking deposit is calculated automatically.`}
             onChange={(e) => setValues((v) => ({ ...v, price_cents: Math.round(Number(e.target.value) * 100) }))}
           />
         </div>

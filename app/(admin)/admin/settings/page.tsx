@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CURRENCY } from '@/lib/config'
 import AdminTeam from '@/components/admin/AdminTeam'
 import EmailStatus from '@/components/admin/EmailStatus'
 import PasswordChange from '@/components/admin/PasswordChange'
@@ -517,10 +518,10 @@ export default function AdminSettingsPage() {
               Shipping & tax
             </h2>
             <p className="mb-5 font-body-md text-body-md text-on-surface-variant">
-              Rates are applied at checkout based on destination country. Enter USD dollars, for example 9.95 for $9.95.
+              Rates are applied at checkout based on destination country. Enter {CURRENCY} dollars, for example 9.95 for $9.95.
             </p>
             <Field
-              label="Free shipping above (USD)"
+              label={`Free shipping above (${CURRENCY})`}
               type="number"
               min={0}
               step="0.01"
@@ -529,16 +530,16 @@ export default function AdminSettingsPage() {
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
-                label="Canada rate (USD)"
+                label={`Canada rate (${CURRENCY})`}
                 type="number"
                 min={0}
                 step="0.01"
                 value={settings.shipping_rate_domestic_cents / 100}
-                hint="For example 9.95 means USD $9.95."
+                hint={`For example 9.95 means ${CURRENCY} $9.95.`}
                 onChange={(e) => set('shipping_rate_domestic_cents', Math.round(Number(e.target.value) * 100))}
               />
               <Field
-                label="United States rate (USD)"
+                label={`United States rate (${CURRENCY})`}
                 type="number"
                 min={0}
                 step="0.01"
@@ -546,7 +547,7 @@ export default function AdminSettingsPage() {
                 onChange={(e) => set('shipping_rate_us_cents', Math.round(Number(e.target.value) * 100))}
               />
               <Field
-                label="United Kingdom rate (USD)"
+                label={`United Kingdom rate (${CURRENCY})`}
                 type="number"
                 min={0}
                 step="0.01"
@@ -554,7 +555,7 @@ export default function AdminSettingsPage() {
                 onChange={(e) => set('shipping_rate_uk_cents', Math.round(Number(e.target.value) * 100))}
               />
               <Field
-                label="International rate (USD)"
+                label={`International rate (${CURRENCY})`}
                 type="number"
                 min={0}
                 step="0.01"

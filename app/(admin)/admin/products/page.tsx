@@ -1,7 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { CURRENCY } from '@/lib/config'
 import { Plus, Pencil, Trash2, Package, ImageUp, X, Loader2, AlertCircle } from 'lucide-react'
 import {
   PageHeader,
@@ -278,6 +279,8 @@ function ProductForm({
     (product?.variants ?? []).map(variantToForm),
   )
   const [removedVariantIds, setRemovedVariantIds] = useState<string[]>([])
+  // New products: images picked before the product exists, uploaded right after it is created.
+  const [newImages, setNewImages] = useState<File[]>([])
 
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -347,7 +350,7 @@ function ProductForm({
         toast(`${name} updated`)
       } else {
         // Create product with all variants inline
-        await createAdminProduct({
+        const created = await createAdminProduct({
           name,
           seo_title: seoTitle,
           seo_description: seoDescription,
@@ -365,7 +368,19 @@ function ProductForm({
             is_active: v.is_active,
           })),
         })
-        toast(`${name} created`)
+        const failed: string[] = []
+        for (const file of newImages) {
+          try {
+            await uploadProductImage(created.id, file)
+          } catch (err) {
+            failed.push(`${file.name} (${err instanceof Error ? err.message : 'upload failed'})`)
+          }
+        }
+        if (failed.length) {
+          toast(`${name} created, but these images did not upload: ${failed.join(', ')}. Add them with Edit.`, 'error')
+        } else {
+          toast(`${name} created`)
+        }
       }
 
       onSaved()
@@ -504,12 +519,12 @@ function ProductForm({
                   }
                 />
                 <Field
-                  label="Price in USD"
+                  label={`Price in ${CURRENCY}`}
                   type="number"
                   min={0}
                   step="0.01"
                   value={v.price_cents / 100}
-                  hint="Enter dollars, e.g. 25 for USD $25.00."
+                  hint={`Enter dollars, e.g. 25 for ${CURRENCY} $25.00.`}
                   onChange={(e) => patchVariant(v.id, { price_cents: Math.round(Number(e.target.value) * 100) })}
                 />
                 <Field
@@ -543,16 +558,43 @@ function ProductForm({
           </AdminButton>
         </fieldset>
 
-        {/* Images — only available when editing an existing product */}
+        {/* Images: managed live when editing; queued and uploaded on create for a new product */}
         {product ? (
           <ImageManager product={product} />
         ) : (
-          <div className="rounded-xl border border-dashed border-outline p-5 text-center">
-            <ImageUp className="mx-auto mb-2 h-8 w-8 text-outline" aria-hidden="true" />
-            <p className="font-body-md text-[13px] text-on-surface-variant">
-              Images can be added once the product is created.
+          <fieldset className="rounded-xl border border-outline-variant p-4">
+            <legend className="px-2 font-label-sm text-label-sm font-bold uppercase text-primary">
+              Images
+            </legend>
+            {newImages.length > 0 && (
+              <ul className="mb-3 space-y-2">
+                {newImages.map((file, index) => (
+                  <li
+                    key={`${file.name}-${index}`}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-surface-container-low px-3 py-2 font-body-md text-[13px]"
+                  >
+                    <span className="min-w-0 truncate">{file.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setNewImages((files) => files.filter((_, i) => i !== index))}
+                      aria-label={`Remove ${file.name}`}
+                      className="rounded-full p-1 text-on-surface-variant hover:bg-error-container hover:text-on-error-container"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ImagePicker
+              label="Add images"
+              multiple
+              onPick={(files) => setNewImages((current) => [...current, ...files])}
+            />
+            <p className="mt-2 font-body-md text-[13px] text-on-surface-variant">
+              JPEG, PNG or WebP, up to 5 MB each. They upload when you press Create product; the first is the main image.
             </p>
-          </div>
+          </fieldset>
         )}
 
         <div className="flex flex-col gap-3 pt-2 sm:flex-row-reverse">
@@ -569,6 +611,59 @@ function ProductForm({
   )
 }
 
+// ─── Image picker: same file rules as the server (JPEG, PNG or WebP, 5 MB) ───
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_IMAGE_BYTES = 5_000_000
+
+function imageProblem(file: File): string | null {
+  if (!IMAGE_TYPES.includes(file.type)) return `${file.name} is not a JPEG, PNG or WebP image.`
+  if (file.size > MAX_IMAGE_BYTES) return `${file.name} is larger than 5 MB.`
+  return null
+}
+
+function ImagePicker({
+  label,
+  multiple = false,
+  busy = false,
+  onPick,
+}: {
+  label: string
+  multiple?: boolean
+  busy?: boolean
+  onPick: (files: File[]) => void
+}) {
+  const { toast } = useToast()
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    const problems = files.map(imageProblem).filter((p): p is string => p !== null)
+    if (problems.length) toast(problems.join(' '), 'error')
+    const ok = files.filter((f) => imageProblem(f) === null)
+    if (ok.length) onPick(ok)
+  }
+
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-outline px-4 py-2 font-label-sm text-label-sm text-on-surface-variant transition-colors focus-within:ring-2 focus-within:ring-primary hover:bg-surface-container-high">
+      {busy ? (
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <ImageUp className="h-4 w-4" aria-hidden="true" />
+      )}
+      {busy ? 'Uploading…' : label}
+      <input
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        multiple={multiple}
+        className="sr-only"
+        onChange={handleChange}
+        disabled={busy}
+      />
+    </label>
+  )
+}
+
 // ─── Image manager (edit mode only) ──────────────────────────────────────────
 
 function ImageManager({ product: initialProduct }: { product: AdminProduct }) {
@@ -576,21 +671,21 @@ function ImageManager({ product: initialProduct }: { product: AdminProduct }) {
   const [images, setImages] = useState<AdminProductImage[]>(initialProduct.images)
   const [uploading, setUploading] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
 
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  async function handleUpload(files: File[]) {
     setUploading(true)
     try {
-      const img = await uploadProductImage(initialProduct.id, file)
-      setImages((imgs) => [...imgs, img])
-      toast('Image uploaded')
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Upload failed', 'error')
+      for (const file of files) {
+        try {
+          const img = await uploadProductImage(initialProduct.id, file)
+          setImages((imgs) => [...imgs, img])
+          toast(`${file.name} uploaded`)
+        } catch (err) {
+          toast(`${file.name}: ${err instanceof Error ? err.message : 'Upload failed'}`, 'error')
+        }
+      }
     } finally {
       setUploading(false)
-      if (inputRef.current) inputRef.current.value = ''
     }
   }
 
@@ -673,22 +768,7 @@ function ImageManager({ product: initialProduct }: { product: AdminProduct }) {
         ))}
       </ul>
 
-      <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-outline px-4 py-2 font-label-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-high">
-        {uploading ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <ImageUp className="h-4 w-4" aria-hidden="true" />
-        )}
-        {uploading ? 'Uploading…' : 'Upload image'}
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          onChange={handleUpload}
-          disabled={uploading}
-        />
-      </label>
+      <ImagePicker label="Upload images" multiple busy={uploading} onPick={handleUpload} />
     </fieldset>
   )
 }

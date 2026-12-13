@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { CURRENCY } from '@/lib/config'
 import { Plus, Pencil, Trash2, TicketPercent, Loader2 } from 'lucide-react'
 import {
   PageHeader,
@@ -308,7 +309,7 @@ function DiscountForm({
         </div>
 
         <Field
-          label={values.discount_type === 'percentage' ? 'Percentage' : 'Amount in USD'}
+          label={values.discount_type === 'percentage' ? 'Percentage' : `Amount in ${CURRENCY}`}
           type="number"
           required
           min={1}
@@ -333,7 +334,7 @@ function DiscountForm({
             onChange={(e) => setValues((v) => ({ ...v, max_uses: e.target.value }))}
           />
           <Field
-            label="Minimum order in USD"
+            label={`Minimum order in ${CURRENCY}`}
             type="number"
             min={0}
             step="0.01"
